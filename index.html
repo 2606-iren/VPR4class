@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interactive Worksheet</title>
+<style>
+  * { box-sizing: border-box; }
+
+  :root {
+    --accent: #4f7cff;
+    --accent-dark: #3a63db;
+    --good: #22a25a;
+    --bad: #e94b4b;
+    --ink: #1f2430;
+    --muted: #6b7280;
+    --card: #ffffff;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: linear-gradient(160deg, #eef2ff 0%, #f8fafc 40%, #eef7ff 100%);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh;
+  }
+
+  .wrap {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px 16px 64px;
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  h1 {
+    font-size: 24px;
+    margin: 0;
+    letter-spacing: -0.02em;
+  }
+  h1 span { color: var(--accent); }
+
+  .toolbar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  button {
+    font-size: 15px;
+    font-weight: 600;
+    padding: 11px 20px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.08s ease, background 0.15s, box-shadow 0.15s;
+    background: #e8ecf6;
+    color: var(--ink);
+  }
+  button:hover { background: #dde4f2; }
+  button:active { transform: translateY(1px); }
+
+  button.primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+    color: #fff;
+    box-shadow: 0 6px 18px rgba(79,124,255,0.35);
+  }
+  button.primary:hover { filter: brightness(1.05); }
+
+  button.ghost {
+    background: transparent;
+    border: 1.5px solid #c7d0e2;
+    color: var(--muted);
+  }
+  button.ghost:hover { background: #eef2fb; }
+
+  button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .score {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--muted);
+    padding: 10px 16px;
+    background: var(--card);
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(20,30,60,0.06);
+  }
+  .score b { color: var(--accent); }
+
+  .sheet-card {
+    background: var(--card);
+    border-radius: 18px;
+    padding: 14px;
+    box-shadow: 0 12px 40px rgba(30,50,100,0.12);
+  }
+
+  .sheet {
+    position: relative;
+    width: 100%;
+    border-radius: 10px;
+    overflow: hidden;
+    line-height: 0;
+  }
+
+  .sheet img {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  .field {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    padding: 0 6px;
+  }
+
+  .field input {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    border: none;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.55);
+    box-shadow: 0 0 0 1.5px rgba(79,124,255,0.55) inset;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: #12203f;
+    text-align: center;
+    padding: 0 4px;
+    outline: none;
+    transition: background 0.15s, box-shadow 0.15s;
+    backdrop-filter: blur(1px);
+  }
+  .field input::placeholder { color: rgba(30,50,100,0.35); font-weight: 500; }
+  .field input:focus {
+    background: #fff;
+    box-shadow: 0 0 0 2px var(--accent) inset, 0 0 0 4px rgba(79,124,255,0.18);
+  }
+  .field input.correct {
+    background: rgba(34,162,90,0.14);
+    box-shadow: 0 0 0 2px var(--good) inset;
+    color: #14663a;
+  }
+  .field input.wrong {
+    background: rgba(233,75,75,0.12);
+    box-shadow: 0 0 0 2px var(--bad) inset;
+    color: #9b1f1f;
+  }
+
+  .message {
+    margin-top: 18px;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+    min-height: 22px;
+    color: var(--muted);
+  }
+  .message.good { color: var(--good); }
+  .message.bad  { color: var(--bad); }
+
+  @media (max-width: 560px) {
+    h1 { font-size: 19px; }
+    button { padding: 10px 14px; font-size: 14px; }
+    .field input { font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Interactive <span>Worksheet</span></h1>
+    <div class="toolbar">
+      <div class="score" id="score">Score: <b>0</b> / 0</div>
+      <button class="ghost" id="btnReset">Reset</button>
+      <button class="primary" id="btnCheck">Check Answers</button>
+    </div>
+  </header>
+
+  <div class="sheet-card">
+    <div class="sheet" id="sheet">
+      <img id="bgImage" alt="Worksheet">
+      <!-- fields are injected here -->
+    </div>
+  </div>
+
+  <div class="message" id="message"></div>
+</div>
+
+<script>
+/* =========================================================
+   НАСТРОЙКИ
+   =========================================================
+   1) Укажите имя картинки в той же папке, что и этот HTML.
+   2) Впишите правильные ответы в массив ANSWERS
+      (по порядку, столько же, сколько зон).
+      Если проверка ответов не нужна — оставьте пустые строки "",
+      тогда кнопка Check просто подсветит заполненность.
+   ========================================================= */
+
+const IMAGE_SRC = "worksheet.png";   // <-- имя вашего файла с картинкой
+
+const ZONES = [
+  { x: 48.15, y: 32.33, width: 17.54, height: 2.55 },
+  { x: 48.06, y: 35.35, width: 17.73, height: 2.35 },
+  { x: 56.59, y: 38.5,  width: 15.36, height: 2.35 },
+  { x: 55.17, y: 41.18, width: 16.3,  height: 2.41 },
+  { x: 31.56, y: 44.27, width: 16.78, height: 2.35 },
+  { x: 48.15, y: 48.16, width: 13.65, height: 2.48 },
+  { x: 15.17, y: 51.11, width: 13.46, height: 2.28 },
+  { x: 9.67,  y: 54.06, width: 17.25, height: 2.08 },
+  { x: 9.76,  y: 56.96, width: 17.44, height: 2.15 },
+  { x: 24.83, y: 59.64, width: 15.07, height: 2.48 },
+  { x: 11.75, y: 22.49, width: 34.6,  height: 2.55 },
+  { x: 65.21, y: 22.83, width: 32.23, height: 2.41 }
+];
+
+/* Правильные ответы — по порядку зон.
+   Пока стоят пустые строки. Впишите свои, например: "apple", "42" и т.д.
+   Сравнение нечувствительно к регистру и пробелам по краям. */
+const ANSWERS = [
+  "", "", "", "", "", "",
+  "", "", "", "", "", ""
+];
+
+/* ========================================================= */
+
+const sheet   = document.getElementById('sheet');
+const bgImage = document.getElementById('bgImage');
+const scoreEl = document.getElementById('score');
+const msgEl   = document.getElementById('message');
+const btnCheck = document.getElementById('btnCheck');
+const btnReset = document.getElementById('btnReset');
+
+bgImage.src = IMAGE_SRC;
+
+// Создаём поля ввода по координатам (в процентах)
+const inputs = [];
+ZONES.forEach((z, i) => {
+  const field = document.createElement('div');
+  field.className = 'field';
+  field.style.left   = z.x + '%';
+  field.style.top    = z.y + '%';
+  field.style.width  = z.width + '%';
+  field.style.height = z.height + '%';
+
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.autocomplete = 'off';
+  input.spellcheck = false;
+  input.dataset.index = i;
+  input.setAttribute('aria-label', 'Answer ' + (i + 1));
+  input.addEventListener('input', () => {
+    input.classList.remove('correct', 'wrong');
+    msgEl.textContent = '';
+    msgEl.className = 'message';
+    updateScorePreview();
+  });
+
+  field.appendChild(input);
+  sheet.appendChild(field);
+  inputs.push(input);
+});
+
+function updateScorePreview() {
+  const total = ANSWERS.some(a => a.trim() !== '') ? ANSWERS.length : inputs.length;
+  scoreEl.innerHTML = 'Score: <b>' + countCorrect() + '</b> / ' + total;
+}
+
+function normalize(s) {
+  return (s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function hasRealAnswers() {
+  return ANSWERS.some(a => a.trim() !== '');
+}
+
+function countCorrect() {
+  if (!hasRealAnswers()) return 0;
+  let n = 0;
+  inputs.forEach((input, i) => {
+    if (normalize(input.value) !== '' &&
+        normalize(input.value) === normalize(ANSWERS[i])) n++;
+  });
+  return n;
+}
+
+btnCheck.addEventListener('click', () => {
+  if (!hasRealAnswers()) {
+    // Режим «без ключей»: просто отмечаем заполненные поля
+    let filled = 0;
+    inputs.forEach(inp => {
+      inp.classList.remove('correct', 'wrong');
+      if (inp.value.trim() !== '') filled++;
+    });
+    const total = inputs.length;
+    scoreEl.innerHTML = 'Score: <b>' + filled + '</b> / ' + total;
+    msgEl.textContent = 'You filled ' + filled + ' of ' + total + ' answers.';
+    msgEl.className = 'message';
+    return;
+  }
+
+  let correct = 0;
+  inputs.forEach((input, i) => {
+    input.classList.remove('correct', 'wrong');
+    const val = normalize(input.value);
+    if (val === '') return; // пустые не подсвечиваем как ошибку
+    if (val === normalize(ANSWERS[i])) {
+      input.classList.add('correct');
+      correct++;
+    } else {
+      input.classList.add('wrong');
+    }
+  });
+
+  const total = ANSWERS.length;
+  scoreEl.innerHTML = 'Score: <b>' + correct + '</b> / ' + total;
+
+  if (correct === total) {
+    msgEl.textContent = 'Perfect! All answers are correct. 🎉';
+    msgEl.className = 'message good';
+  } else {
+    msgEl.textContent = 'You got ' + correct + ' out of ' + total + '. Try again!';
+    msgEl.className = 'message bad';
+  }
+});
+
+btnReset.addEventListener('click', () => {
+  inputs.forEach(inp => {
+    inp.value = '';
+    inp.classList.remove('correct', 'wrong');
+  });
+  msgEl.textContent = '';
+  msgEl.className = 'message';
+  updateScorePreview();
+});
+
+updateScorePreview();
+</script>
+</body>
+</html>
